@@ -1,0 +1,38 @@
+[package]
+name = "ithildin"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+anyhow = "1.0.104"
+# Copy secrets marked "keep out of clipboard history" (Linux X11/Wayland: x-kde-passwordManagerHint).
+arboard = { version = "3.7", default-features = false, features = ["wayland-data-control"] }
+# Same crate keepass uses; only for naming the Argon2 version in KDF settings.
+argon2 = { package = "rust-argon2", version = "3.0" }
+chrono = { version = "0.4.45", default-features = false, features = ["clock", "std"] }
+dirs = "7.0.0"
+eframe = "0.37.0"
+egui_material_icons = "0.9.0"
+getrandom = { version = "0.4", features = ["std"] }
+# Custom entry icons stored in the database (PNG).
+image = { version = "0.25", default-features = false, features = ["png"] }
+# 0.18.5 has the attachment fixes #377 / #378 (merge mixed up / dropped attachments, issue #336).
+keepass = { version = "0.18.5", features = ["save_kdbx4", "_merge"] }
+keyring = "4.2.0"
+nucleo-matcher = "0.3.1"
+oauth2 = { version = "5.0.0", default-features = false, features = ["reqwest-blocking", "rustls-tls"] }
+open = "5.4.5"
+rfd = "0.18.0"
+rpassword = "7.5.5"
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+toml = "1.2.1"
+url = "2.5.8"
+uuid = "1"
+# Screen lock / sleep signals (auto-lock).
+zbus = "5"
+zeroize = "1.9.1"
+
+# Crypto (KDF) is painfully slow unoptimised; optimise dependencies even in dev builds.
+[profile.dev.package."*"]
+opt-level = 3

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<!-- Ithildin, simplified for 16–32 px: arch and a solid keyhole with the star cut out. -->
+<defs>
+ <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#25395f"/><stop offset="1" stop-color="#0a0f1e"/></linearGradient>
+ <linearGradient id="silver" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#b4cdf0"/></linearGradient>
+ <radialGradient id="halo" cx="0.5" cy="0.42" r="0.5"><stop offset="0" stop-color="#8fb3ff" stop-opacity="0.28"/><stop offset="1" stop-color="#8fb3ff" stop-opacity="0"/></radialGradient>
+ <filter id="glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<rect x="16" y="16" width="480" height="480" rx="108" fill="url(#bg)"/>
+<g filter="url(#glow)">
+ <path d="M108 456 V244 A148 148 0 0 1 404 244 V456" fill="none" stroke="url(#silver)" stroke-width="34" stroke-linecap="round"/>
+ <path d="M292.8 293.5 A84 84 0 1 0 219.2 293.5 L182.0 430 H330.0 Z" fill="url(#silver)"/>
+</g>
+<path d="M256.0,168.0 L261.4,205.1 L291.4,182.6 L268.9,212.6 L306.0,218.0 L268.9,223.4 L291.4,253.4 L261.4,230.9 L256.0,268.0 L250.6,230.9 L220.6,253.4 L243.1,223.4 L206.0,218.0 L243.1,212.6 L220.6,182.6 L250.6,205.1Z" fill="#1a2846"/>
+</svg>

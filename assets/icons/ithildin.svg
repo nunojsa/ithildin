@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<!-- Ithildin: the Doors of Durin (arch, the eight-rayed star) drawn in moon-silver, around a keyhole. -->
+<defs>
+ <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#25395f"/><stop offset="1" stop-color="#0a0f1e"/></linearGradient>
+ <linearGradient id="silver" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#b4cdf0"/></linearGradient>
+ <radialGradient id="halo" cx="0.5" cy="0.42" r="0.5"><stop offset="0" stop-color="#8fb3ff" stop-opacity="0.28"/><stop offset="1" stop-color="#8fb3ff" stop-opacity="0"/></radialGradient>
+ <filter id="glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="7" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<rect x="16" y="16" width="480" height="480" rx="108" fill="url(#bg)"/>
+<circle cx="256" cy="230" r="200" fill="url(#halo)"/>
+<g fill="#ffffff" opacity="0.8"><circle cx="86" cy="104" r="3"/><circle cx="420" cy="118" r="3.5"/><circle cx="392" cy="72" r="2.2"/><circle cx="112" cy="176" r="2"/><circle cx="432" cy="210" r="2"/></g>
+<g filter="url(#glow)">
+ <g fill="none" stroke="url(#silver)" stroke-linecap="round">
+  <path d="M116 448 V232 A140 140 0 0 1 396 232 V448" stroke-width="11" opacity="0.8"/>
+  <path d="M90 448 H422" stroke-width="11" opacity="0.8"/>
+ </g>
+ <path d="M295.5 282.9 A90 90 0 1 0 216.5 282.9 L178.0 420 H334.0 Z" fill="#ffffff" fill-opacity="0.07" stroke="url(#silver)" stroke-width="18" stroke-linejoin="round"/>
+ <path d="M256.0,154.0 L261.0,190.0 L289.9,168.1 L268.0,197.0 L304.0,202.0 L268.0,207.0 L289.9,235.9 L261.0,214.0 L256.0,250.0 L251.0,214.0 L222.1,235.9 L244.0,207.0 L208.0,202.0 L244.0,197.0 L222.1,168.1 L251.0,190.0Z" fill="url(#silver)"/>
+</g>
+</svg>

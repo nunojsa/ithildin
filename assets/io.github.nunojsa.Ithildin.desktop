@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Ithildin
+GenericName=Password manager
+Comment=KeePass databases on Google Drive or this computer, decrypted only locally
+Exec=@EXEC@
+Icon=io.github.nunojsa.Ithildin
+Terminal=false
+Categories=Utility;Security;
+StartupWMClass=io.github.nunojsa.Ithildin
