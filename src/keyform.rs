@@ -38,11 +38,14 @@ impl KeyForm {
         ui.label("Master password");
         ui.horizontal(|ui| {
             let buttons = 80.0;
-            let edit = ui.add(
-                egui::TextEdit::singleline(&mut self.password)
-                    .password(!self.show)
-                    .desired_width(ui.available_width() - buttons)
-                    .margin(egui::vec2(10.0, 8.0)),
+            let edit = ui_kit::edit_menu(
+                ui.add(
+                    egui::TextEdit::singleline(&mut self.password)
+                        .password(!self.show)
+                        .desired_width(ui.available_width() - buttons)
+                        .margin(egui::vec2(10.0, 8.0)),
+                ),
+                !self.show,
             );
             if self.focus {
                 edit.request_focus();
@@ -77,11 +80,14 @@ impl KeyForm {
         } else {
             ui.add_space(4.0);
             ui.label("Repeat it");
-            ui.add(
-                egui::TextEdit::singleline(&mut self.confirm)
-                    .password(true)
-                    .desired_width(ui.available_width() - 80.0)
-                    .margin(egui::vec2(10.0, 8.0)),
+            ui_kit::edit_menu(
+                ui.add(
+                    egui::TextEdit::singleline(&mut self.confirm)
+                        .password(true)
+                        .desired_width(ui.available_width() - 80.0)
+                        .margin(egui::vec2(10.0, 8.0)),
+                ),
+                true,
             );
             if !self.confirm.is_empty() && self.confirm != self.password {
                 ui_kit::status(ui, ui_kit::Status::Problem, "The two don't match yet.");

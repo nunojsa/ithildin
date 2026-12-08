@@ -377,12 +377,15 @@ impl Setup {
     /// Fallbacks shared by both key pages: paste the JSON, or type ID + secret.
     fn paste_or_type(&mut self, ui: &mut egui::Ui) {
         ui.label("Paste what's in the JSON file:");
-        ui.add(
-            egui::TextEdit::multiline(&mut self.pasted)
-                .hint_text("{\"installed\":{\"client_id\": …")
-                .desired_rows(3)
-                .desired_width(f32::INFINITY)
-                .code_editor(),
+        ui_kit::edit_menu(
+            ui.add(
+                egui::TextEdit::multiline(&mut self.pasted)
+                    .hint_text("{\"installed\":{\"client_id\": …")
+                    .desired_rows(3)
+                    .desired_width(f32::INFINITY)
+                    .code_editor(),
+            ),
+            false,
         );
         if ui
             .add_enabled(!self.pasted.trim().is_empty(), egui::Button::new("Use this"))
@@ -397,10 +400,10 @@ impl Setup {
         ui.label("…or copy the Client ID and secret from the key's page:");
         egui::Grid::new("manual").num_columns(2).show(ui, |ui| {
             ui.label("Client ID");
-            ui.add(egui::TextEdit::singleline(&mut self.client_id).hint_text("…apps.googleusercontent.com"));
+            ui_kit::edit_menu(ui.add(egui::TextEdit::singleline(&mut self.client_id).hint_text("…apps.googleusercontent.com")), false);
             ui.end_row();
             ui.label("Client secret");
-            ui.add(egui::TextEdit::singleline(&mut self.client_secret).password(true).hint_text("GOCSPX-…"));
+            ui_kit::edit_menu(ui.add(egui::TextEdit::singleline(&mut self.client_secret).password(true).hint_text("GOCSPX-…")), true);
             ui.end_row();
         });
         let filled = !self.client_id.trim().is_empty() && !self.client_secret.trim().is_empty();

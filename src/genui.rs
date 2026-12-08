@@ -91,7 +91,7 @@ impl GeneratorDialog {
                         });
                         ui.horizontal(|ui| {
                             ui.label("Separator");
-                            ui.add(egui::TextEdit::singleline(&mut s.separator).desired_width(40.0).char_limit(3));
+                            ui_kit::edit_menu(ui.add(egui::TextEdit::singleline(&mut s.separator).desired_width(40.0).char_limit(3)), false);
                         });
                         ui.horizontal_wrapped(|ui| {
                             ui.checkbox(&mut s.capitalize, "Capitalize words");

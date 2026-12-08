@@ -40,7 +40,10 @@ impl NewDatabase {
 
         ui.add_enabled_ui(!self.busy, |ui| {
             ui.label("Name");
-            ui.add(egui::TextEdit::singleline(&mut self.name).desired_width(ui.available_width() - 80.0).margin(egui::vec2(10.0, 8.0)));
+            ui_kit::edit_menu(
+                ui.add(egui::TextEdit::singleline(&mut self.name).desired_width(ui.available_width() - 80.0).margin(egui::vec2(10.0, 8.0))),
+                false,
+            );
             ui.add_space(6.0);
             ui.label("File");
             ui.horizontal(|ui| {

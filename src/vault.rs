@@ -73,11 +73,14 @@ impl Unlock {
             .horizontal(|ui| {
                 // Leave room for the show/hide button on the right.
                 let eye_width = 40.0;
-                let edit = ui.add(
-                    egui::TextEdit::singleline(&mut self.password)
-                        .password(!self.show_password)
-                        .desired_width(ui.available_width() - eye_width)
-                        .margin(egui::vec2(10.0, 8.0)),
+                let edit = ui_kit::edit_menu(
+                    ui.add(
+                        egui::TextEdit::singleline(&mut self.password)
+                            .password(!self.show_password)
+                            .desired_width(ui.available_width() - eye_width)
+                            .margin(egui::vec2(10.0, 8.0)),
+                    ),
+                    !self.show_password,
                 );
                 let (glyph, tip) = if self.show_password {
                     (ic::ICON_VISIBILITY_OFF, "Hide password")
@@ -999,11 +1002,14 @@ impl Vault {
                         action = Some(a);
                     }
                     let view = &mut self.view;
-                    let search = ui.add_enabled(
-                        !editing,
-                        egui::TextEdit::singleline(&mut view.search)
-                            .hint_text("Search all entries  (Ctrl+F)")
-                            .desired_width(260.0),
+                    let search = ui_kit::edit_menu(
+                        ui.add_enabled(
+                            !editing,
+                            egui::TextEdit::singleline(&mut view.search)
+                                .hint_text("Search all entries  (Ctrl+F)")
+                                .desired_width(260.0),
+                        ),
+                        false,
                     );
                     let ctrl_f = ui.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, egui::Key::F));
                     if !editing && (view.focus_search || ctrl_f) {
@@ -1252,7 +1258,7 @@ impl Vault {
             ui.set_width(360.0);
             ui.heading(title);
             ui.add_space(8.0);
-            let edit = ui.add(egui::TextEdit::singleline(&mut dialog.name).hint_text("Name").desired_width(f32::INFINITY));
+            let edit = ui_kit::edit_menu(ui.add(egui::TextEdit::singleline(&mut dialog.name).hint_text("Name").desired_width(f32::INFINITY)), false);
             edit.request_focus();
             let ok = !dialog.name.trim().is_empty();
             let enter = edit.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));

@@ -627,13 +627,16 @@ impl Editor {
                         action = Some(a);
                     }
                 });
-                let title = ui.add_enabled(
-                    !ro,
-                    egui::TextEdit::singleline(&mut self.current.title)
-                        .font(egui::TextStyle::Heading)
-                        .hint_text(layout.title_hint.as_str())
-                        .desired_width(f32::INFINITY)
-                        .frame(egui::Frame::NONE),
+                let title = ui_kit::edit_menu(
+                    ui.add_enabled(
+                        !ro,
+                        egui::TextEdit::singleline(&mut self.current.title)
+                            .font(egui::TextStyle::Heading)
+                            .hint_text(layout.title_hint.as_str())
+                            .desired_width(f32::INFINITY)
+                            .frame(egui::Frame::NONE),
+                    ),
+                    false,
                 );
                 if self.focus_title {
                     title.request_focus();
@@ -715,12 +718,15 @@ impl Editor {
             }
             Row::Notes(label) => {
                 field_label(ui, label);
-                ui.add_enabled(
-                    !ro,
-                    egui::TextEdit::multiline(&mut f.notes)
-                        .desired_rows(5)
-                        .desired_width(f32::INFINITY)
-                        .margin(egui::vec2(10.0, 8.0)),
+                ui_kit::edit_menu(
+                    ui.add_enabled(
+                        !ro,
+                        egui::TextEdit::multiline(&mut f.notes)
+                            .desired_rows(5)
+                            .desired_width(f32::INFINITY)
+                            .margin(egui::vec2(10.0, 8.0)),
+                    ),
+                    false,
                 );
             }
             Row::Expiry(label) => {
@@ -788,7 +794,10 @@ impl Editor {
                 };
                 match kind {
                     Kind::Multiline => {
-                        ui.add_enabled(!ro, egui::TextEdit::multiline(value).desired_rows(3).desired_width(f32::INFINITY).margin(egui::vec2(10.0, 8.0)));
+                        ui_kit::edit_menu(
+                            ui.add_enabled(!ro, egui::TextEdit::multiline(value).desired_rows(3).desired_width(f32::INFINITY).margin(egui::vec2(10.0, 8.0))),
+                            false,
+                        );
                     }
                     Kind::Checkbox => {
                         let mut on = value.trim().eq_ignore_ascii_case("true");
@@ -840,7 +849,7 @@ impl Editor {
             Some((name, protected)) => {
                 let mut done = None;
                 ui.horizontal(|ui| {
-                    let edit = ui.add(egui::TextEdit::singleline(name).hint_text("Field name").desired_width(200.0));
+                    let edit = ui_kit::edit_menu(ui.add(egui::TextEdit::singleline(name).hint_text("Field name").desired_width(200.0)), false);
                     edit.request_focus();
                     ui.checkbox(protected, "Hidden");
                     let taken = fields::KNOWN_FIELDS.contains(&name.trim()) || f.custom.iter().any(|c| c.name == name.trim());
@@ -1016,9 +1025,12 @@ fn field(ui: &mut egui::Ui, value: &mut String, masked: bool, editable: bool, bu
         let buttons_width = ui.data(|d| d.get_temp::<f32>(id)).unwrap_or(0.0);
         let gap = if buttons_width > 0.0 { ui.spacing().item_spacing.x } else { 0.0 };
         let width = (ui.available_width() - buttons_width - gap).max(120.0);
-        ui.add_enabled(
-            editable,
-            egui::TextEdit::singleline(value).password(masked).desired_width(width).margin(egui::vec2(10.0, 7.0)),
+        ui_kit::edit_menu(
+            ui.add_enabled(
+                editable,
+                egui::TextEdit::singleline(value).password(masked).desired_width(width).margin(egui::vec2(10.0, 7.0)),
+            ),
+            masked,
         );
         let start = ui.cursor().min.x;
         let snapshot = value.clone();

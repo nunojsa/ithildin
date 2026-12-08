@@ -217,7 +217,7 @@ impl DbSettingsDialog {
                 "The name stored inside the database; KeePass apps show it. The file name on \
                  Google Drive stays as it is.",
             );
-            ui.add(egui::TextEdit::singleline(&mut self.draft.name).hint_text("No name").desired_width(300.0));
+            ui_kit::edit_menu(ui.add(egui::TextEdit::singleline(&mut self.draft.name).hint_text("No name").desired_width(300.0)), false);
             ui.end_row();
 
             ui.label("Recycle Bin");

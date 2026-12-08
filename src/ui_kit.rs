@@ -57,6 +57,74 @@ pub fn card<R>(ui: &mut egui::Ui, add_contents: impl FnOnce(&mut egui::Ui) -> R)
 /// Height of a dialog outside its scrolling middle: title, buttons, margins.
 const DIALOG_OUTSIDE_SCROLL: f32 = 170.0;
 
+/// A text field's right-click menu: Cut, Copy, Paste, Select all, doing what
+/// Ctrl+X / C / V / A do (eframe turns the commands into the same events, with
+/// the system clipboard). `secret`: a hidden value, which egui won't copy: no
+/// Cut / Copy. Use on the response of every `TextEdit`.
+pub fn edit_menu(response: Response, secret: bool) -> Response {
+    use egui::text::{CCursor, CCursorRange};
+    use egui::text_edit::TextEditState;
+    let ctx = response.ctx.clone();
+    let id = response.id;
+    // egui moves the cursor to a right-press too, and drops the selection when
+    // the field loses the focus (to the menu): remember the selection until the
+    // press, show it again when the menu opens, put it back for the command.
+    let kept_id = id.with("edit_menu_selection");
+    let kept = || ctx.data(|d| d.get_temp::<CCursorRange>(kept_id));
+    let restore = |range: Option<CCursorRange>| {
+        if let (Some(mut state), Some(range)) = (TextEditState::load(&ctx, id), range) {
+            state.cursor.set_char_range(Some(range));
+            state.store(&ctx, id);
+        }
+    };
+    let right_button = ctx.input(|i| {
+        let b = egui::PointerButton::Secondary;
+        i.pointer.button_down(b) || i.pointer.button_released(b)
+    });
+    if response.secondary_clicked() {
+        restore(kept());
+    } else if !right_button
+        && !response.context_menu_opened()
+        && let Some(range) = TextEditState::load(&ctx, id).and_then(|s| s.cursor.char_range())
+    {
+        ctx.data_mut(|d| d.insert_temp(kept_id, range));
+    }
+    response.context_menu(|ui| {
+        let selected = kept().is_some_and(|r| !r.is_empty());
+        let mut command = None;
+        if !secret {
+            if ui.add_enabled(selected, egui::Button::new("Cut")).clicked() {
+                command = Some(egui::ViewportCommand::RequestCut);
+            }
+            if ui.add_enabled(selected, egui::Button::new("Copy")).clicked() {
+                command = Some(egui::ViewportCommand::RequestCopy);
+            }
+        }
+        if ui.button("Paste").clicked() {
+            command = Some(egui::ViewportCommand::RequestPaste);
+        }
+        let mut select_all = false;
+        if ui.button("Select all").clicked() {
+            select_all = true;
+        }
+        if select_all {
+            // The end is clamped to the text's length when the field uses it.
+            restore(Some(CCursorRange::two(CCursor::new(0), CCursor::new(usize::MAX))));
+        } else if command.is_some() {
+            restore(kept());
+        }
+        if command.is_some() || select_all {
+            // The command goes to the focused field; clicking the menu took the focus.
+            ctx.memory_mut(|m| m.request_focus(id));
+            if let Some(command) = command {
+                ctx.send_viewport_cmd(command);
+            }
+            ui.close();
+        }
+    });
+    response
+}
+
 /// The middle of a dialog: scrolls in a small window, so the title above and
 /// the buttons below stay in view.
 pub fn dialog_body<R>(ui: &mut egui::Ui, add_contents: impl FnOnce(&mut egui::Ui) -> R) -> R {
@@ -411,5 +479,124 @@ impl<'a> Rich<'a> {
 
     pub fn build(self) -> LayoutJob {
         self.job
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// One frame: a text field with the menu, and `events` as this frame's input.
+    fn frame(ctx: &egui::Context, text: &mut String, events: Vec<egui::Event>) -> (egui::Id, egui::FullOutput) {
+        let mut id = egui::Id::NULL;
+        let input = egui::RawInput {
+            screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(600.0, 400.0))),
+            events,
+            ..Default::default()
+        };
+        let mut out = ctx.run_ui(input, |ui| {
+            egui::CentralPanel::default().show(ui, |ui| {
+                id = edit_menu(ui.add(egui::TextEdit::singleline(text)), false).id;
+            });
+        });
+        out.textures_delta.clear();
+        (id, out)
+    }
+
+    fn click(pos: egui::Pos2, button: egui::PointerButton) -> [Vec<egui::Event>; 2] {
+        let event = |pressed| egui::Event::PointerButton { pos, button, pressed, modifiers: Default::default() };
+        [vec![egui::Event::PointerMoved(pos), event(true)], vec![event(false)]]
+    }
+
+    fn selection(ctx: &egui::Context, id: egui::Id) -> Option<std::ops::Range<usize>> {
+        let range = egui::text_edit::TextEditState::load(ctx, id)?.cursor.char_range()?;
+        let r = range.as_sorted_char_range();
+        Some(r.start.into()..r.end.into())
+    }
+
+    /// Where a text shape saying `label` was drawn (the menu's buttons).
+    fn find(out: &egui::FullOutput, label: &str) -> Option<egui::Pos2> {
+        out.shapes.iter().find_map(|s| match &s.shape {
+            egui::Shape::Text(t) if t.galley.text() == label => Some(t.visual_bounding_rect().center()),
+            _ => None,
+        })
+    }
+
+    /// A field holding "hello world" with "hello" selected and focused.
+    fn selected_field(ctx: &egui::Context, text: &mut String) -> (egui::Id, egui::Rect) {
+        let (id, out) = frame(ctx, text, vec![]);
+        let field = out
+            .shapes
+            .iter()
+            .find_map(|s| match &s.shape {
+                egui::Shape::Text(t) if t.galley.text() == "hello world" => Some(t.visual_bounding_rect()),
+                _ => None,
+            })
+            .unwrap();
+        let mut state = egui::text_edit::TextEditState::load(ctx, id).unwrap();
+        state.cursor.set_char_range(Some(egui::text::CCursorRange::two(egui::text::CCursor::new(0), egui::text::CCursor::new(5))));
+        state.store(ctx, id);
+        ctx.memory_mut(|m| m.request_focus(id));
+        frame(ctx, text, vec![]);
+        (id, field)
+    }
+
+    /// Right-click the field, click `label` in the menu; the commands sent.
+    fn menu(ctx: &egui::Context, text: &mut String, field: egui::Rect, label: &str) -> Vec<egui::ViewportCommand> {
+        // At the end of the text: the press moves the cursor there.
+        let [press, release] = click(field.right_center() - egui::vec2(2.0, 0.0), egui::PointerButton::Secondary);
+        frame(ctx, text, press);
+        frame(ctx, text, release);
+        let (_, out) = frame(ctx, text, vec![]);
+        let at = find(&out, label).unwrap_or_else(|| panic!("the menu shows {label}"));
+        let [press, release] = click(at, egui::PointerButton::Primary);
+        frame(ctx, text, press);
+        let (_, out) = frame(ctx, text, release);
+        out.viewport_output[&egui::ViewportId::ROOT].commands.clone()
+    }
+
+    fn copied(out: &egui::FullOutput) -> Vec<String> {
+        out.platform_output
+            .commands
+            .iter()
+            .filter_map(|c| match c {
+                egui::OutputCommand::CopyText(t) => Some(t.clone()),
+                _ => None,
+            })
+            .collect()
+    }
+
+    #[test]
+    fn right_click_copy_copies_the_selection() {
+        let ctx = egui::Context::default();
+        let mut text = "hello world".to_string();
+        let (id, field) = selected_field(&ctx, &mut text);
+        let commands = menu(&ctx, &mut text, field, "Copy");
+        assert!(commands.iter().any(|c| matches!(c, egui::ViewportCommand::RequestCopy)), "{commands:?}");
+        assert_eq!(selection(&ctx, id), Some(0..5), "the selection survived the right-click");
+        // eframe answers the command with a copy event in the next frame.
+        let (_, out) = frame(&ctx, &mut text, vec![egui::Event::Copy]);
+        assert_eq!(copied(&out), ["hello"]);
+    }
+
+    #[test]
+    fn right_click_paste_replaces_the_selection() {
+        let ctx = egui::Context::default();
+        let mut text = "hello world".to_string();
+        let (_, field) = selected_field(&ctx, &mut text);
+        let commands = menu(&ctx, &mut text, field, "Paste");
+        assert!(commands.iter().any(|c| matches!(c, egui::ViewportCommand::RequestPaste)), "{commands:?}");
+        frame(&ctx, &mut text, vec![egui::Event::Paste("bye".into())]);
+        assert_eq!(text, "bye world");
+    }
+
+    #[test]
+    fn right_click_select_all_selects_everything() {
+        let ctx = egui::Context::default();
+        let mut text = "hello world".to_string();
+        let (_, field) = selected_field(&ctx, &mut text);
+        menu(&ctx, &mut text, field, "Select all");
+        let (_, out) = frame(&ctx, &mut text, vec![egui::Event::Copy]);
+        assert_eq!(copied(&out), ["hello world"]);
     }
 }

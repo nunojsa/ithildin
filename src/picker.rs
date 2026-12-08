@@ -132,11 +132,14 @@ impl Picker {
         });
 
         let hint = if self.show_all { "Search all files…" } else { "Type to filter, e.g.  pass" };
-        let edit = ui.add(
-            egui::TextEdit::singleline(&mut self.query)
-                .hint_text(hint)
-                .desired_width(f32::INFINITY)
-                .margin(egui::vec2(10.0, 8.0)),
+        let edit = ui_kit::edit_menu(
+            ui.add(
+                egui::TextEdit::singleline(&mut self.query)
+                    .hint_text(hint)
+                    .desired_width(f32::INFINITY)
+                    .margin(egui::vec2(10.0, 8.0)),
+            ),
+            false,
         );
         if self.focus_search {
             edit.request_focus();
