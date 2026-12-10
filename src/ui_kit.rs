@@ -77,12 +77,18 @@ pub fn edit_menu(response: Response, secret: bool) -> Response {
             state.store(&ctx, id);
         }
     };
-    let right_button = ctx.input(|i| {
-        let b = egui::PointerButton::Secondary;
-        i.pointer.button_down(b) || i.pointer.button_released(b)
-    });
-    if response.secondary_clicked() {
+    let b = egui::PointerButton::Secondary;
+    let pressed_here = response.hovered() && ctx.input(|i| i.pointer.button_pressed(b));
+    let right_button = ctx.input(|i| i.pointer.button_down(b) || i.pointer.button_released(b));
+    // The field already moved the cursor (and painted it) this pass: put the
+    // selection back at once, while the button is held, and on the release.
+    if pressed_here || (right_button && response.is_pointer_button_down_on()) || response.secondary_clicked() {
         restore(kept());
+        if pressed_here {
+            // This pass painted the collapsed cursor: redo it, the next pass
+            // gets no press, so the field paints the restored selection.
+            ctx.request_discard("edit_menu: keep the selection on a right press");
+        }
     } else if !right_button
         && !response.context_menu_opened()
         && let Some(range) = TextEditState::load(&ctx, id).and_then(|s| s.cursor.char_range())
@@ -577,6 +583,22 @@ mod tests {
         // eframe answers the command with a copy event in the next frame.
         let (_, out) = frame(&ctx, &mut text, vec![egui::Event::Copy]);
         assert_eq!(copied(&out), ["hello"]);
+    }
+
+    #[test]
+    fn right_press_keeps_the_selection_in_every_frame() {
+        let ctx = egui::Context::default();
+        let mut text = "hello world".to_string();
+        let (id, field) = selected_field(&ctx, &mut text);
+        let [press, release] = click(field.right_center() - egui::vec2(2.0, 0.0), egui::PointerButton::Secondary);
+        // The frame shown for the press must already have it (no flicker).
+        let (_, out) = frame(&ctx, &mut text, press);
+        assert_eq!(selection(&ctx, id), Some(0..5), "selection kept on the press");
+        assert_eq!(out.platform_output.num_completed_passes, 2, "the collapsed pass was discarded");
+        frame(&ctx, &mut text, vec![]);
+        assert_eq!(selection(&ctx, id), Some(0..5), "selection kept while held");
+        frame(&ctx, &mut text, release);
+        assert_eq!(selection(&ctx, id), Some(0..5), "selection kept on the release");
     }
 
     #[test]
